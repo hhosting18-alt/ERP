@@ -1,0 +1,363 @@
+{
+  "noAccess": "You do not have access to dashboards.",
+  "defaultName": "Overview",
+  "newDashboard": "New dashboard",
+  "renameDashboard": "Rename dashboard",
+  "namePlaceholder": "Dashboard name",
+  "options": "Dashboard options",
+  "rename": "Rename",
+  "editLayout": "Edit layout",
+  "discard": "Discard",
+  "saveDashboard": "Save dashboard",
+  "saveChanges": "Save changes",
+  "noWidgets": "No widgets yet. Add one to build this dashboard.",
+  "addWidget": "Add widget",
+  "addWidgetTitle": "Add a widget",
+  "addWidgetDescription": "Pick a widget to add to this dashboard.",
+  "searchWidgets": "Search widgets",
+  "clearSearch": "Clear search",
+  "noWidgetMatches": "No widget matches “{query}”.",
+  "dragToMove": "Drag to move",
+  "widgetName": "Widget name",
+  "widgetSettings": "Widget settings",
+  "widgetOptions": "Widget options",
+  "removeWidget": "Remove widget",
+  "lastDays": "Last {days} days",
+  "showRows": "Show {count}",
+  "widgetGroups": {
+    "issues": "Issues",
+    "agents": "AI agents & webhooks"
+  },
+  "widgets": {
+    "stat": {
+      "label": "Number",
+      "description": "Count of issues matching a filter"
+    },
+    "recent_issues": {
+      "label": "Recent issues",
+      "description": "Latest issues by created or updated time"
+    },
+    "activity_feed": {
+      "label": "Activity feed",
+      "description": "Project-wide change log, filterable by actor and action"
+    },
+    "pulse": {
+      "label": "Pulse",
+      "description": "GitHub-style heatmap of daily activity"
+    },
+    "throughput": {
+      "label": "Throughput",
+      "description": "Created vs closed issues per week"
+    },
+    "breakdown": {
+      "label": "Breakdown",
+      "description": "Issue counts by status, priority, type, or assignee"
+    },
+    "agent_runs": {
+      "label": "Agent runs",
+      "description": "Recent AI agent runs with their outcome"
+    },
+    "agent_health": {
+      "label": "Agent health",
+      "description": "Agent run success rate and failures over a window"
+    },
+    "webhook_health": {
+      "label": "Webhook health",
+      "description": "Webhook delivery outcomes and disabled endpoints"
+    },
+    "agent_workload": {
+      "label": "Agent workload",
+      "description": "Delegated issues and run outcomes per agent"
+    },
+    "view": {
+      "label": "Saved view",
+      "description": "A saved view — board, table, timeline or calendar — inside the dashboard"
+    },
+    "simple_dashboard": {
+      "label": "Simple Dashboard",
+      "description": "Every project across Agency and Technologies as editable cards"
+    }
+  },
+  "breakdown": {
+    "empty": "No issues yet.",
+    "by": {
+      "status": "State",
+      "priority": "Priority",
+      "type": "Type",
+      "assignee": "Assignee",
+      "delegate": "Delegate"
+    },
+    "caption": {
+      "status": "By state",
+      "priority": "By priority",
+      "type": "By type",
+      "assignee": "By assignee",
+      "delegate": "By delegate"
+    }
+  },
+  "recentIssues": {
+    "empty": "No issues match this filter.",
+    "captionCreated": "Newest first",
+    "captionUpdated": "Recently updated",
+    "filterCount": "{count, plural, one {# filter} other {# filters}}",
+    "sort": {
+      "created": "Newest",
+      "updated": "Updated"
+    }
+  },
+  "activityFeed": {
+    "empty": "No activity matches this filter.",
+    "someone": "Someone",
+    "filterCount": "{count, plural, one {# filter} other {# filters}}",
+    "actions": {
+      "all": "All activity",
+      "status": "Status changes",
+      "assignee": "Assignments",
+      "priority": "Priority",
+      "created": "Created"
+    },
+    "verbs": {
+      "comment": "commented on",
+      "created": "created",
+      "title": "renamed",
+      "description": "updated the description of",
+      "status": "changed the status of",
+      "assignee": "changed the assignee of",
+      "priority": "changed the priority of",
+      "type": "changed the type of",
+      "start_date": "changed the start date of",
+      "due_date": "changed the due date of",
+      "label_add": "added a label to",
+      "label_remove": "removed a label from",
+      "field": "updated a field on",
+      "other": "updated",
+      "assigned_by": "changed the assigner of",
+      "worker_add": "added a working member to",
+      "worker_remove": "removed a working member from"
+    }
+  },
+  "pulse": {
+    "caption": {
+      "hour": "By hour",
+      "day": "By day",
+      "week": "By week"
+    },
+    "unit": {
+      "hour": "Hours",
+      "day": "Days",
+      "week": "Weeks"
+    },
+    "events": "{count, plural, one {# event} other {# events}}",
+    "eventNoun": "{count, plural, one {event} other {events}}",
+    "active": "{count} active",
+    "less": "Less",
+    "more": "More"
+  },
+  "throughput": {
+    "empty": "No activity in this period.",
+    "lastWeeks": "Last {weeks} weeks",
+    "created": "Created",
+    "closed": "Closed"
+  },
+  "agentRuns": {
+    "empty": "No agent runs yet.",
+    "filters": {
+      "all": "All runs",
+      "failed": "Failed",
+      "pending": "Queued",
+      "success": "Succeeded"
+    },
+    "status": {
+      "pending": "queued",
+      "success": "success",
+      "failed": "failed",
+      "canceled": "canceled"
+    },
+    "trigger": {
+      "mention": "ran on mention in",
+      "delegation": "ran on delegation of",
+      "field": "ran on a field of",
+      "manual": "ran manually",
+      "schedule": "ran on schedule"
+    }
+  },
+  "agentHealth": {
+    "empty": "No agent runs.",
+    "successRate": "success rate",
+    "runs": "{count, plural, one {# run} other {# runs}}",
+    "failed": "{count} failed",
+    "queued": "{count} queued"
+  },
+  "webhookHealth": {
+    "deliveries": "deliveries",
+    "failed": "{count} failed",
+    "pending": "{count} pending",
+    "allDelivered": "all delivered",
+    "disabled": "{count, plural, one {# disabled endpoint} other {# disabled endpoints}}"
+  },
+  "agentWorkload": {
+    "empty": "No agents in this project.",
+    "agent": "Agent",
+    "delegated": "Delegated",
+    "runs": "Runs",
+    "failed": "{count} failed",
+    "kind": {
+      "external": "External",
+      "internal": "Internal"
+    }
+  },
+  "defaultWidgets": {
+    "open": "Open",
+    "inProgress": "In progress",
+    "backlog": "Backlog",
+    "unassigned": "Unassigned"
+  },
+  "view": {
+    "empty": "Pick a saved view in the widget settings.",
+    "missing": "This view no longer exists.",
+    "open": "Open view",
+    "noViews": "No saved views in this project yet.",
+    "pick": "Choose a view"
+  },
+  "templates": {
+    "title": "New dashboard",
+    "description": "Pick a template. You can rename it and change its widgets later.",
+    "builtIn": "Templates",
+    "copyFrom": "Copy a dashboard of this workspace",
+    "overview": "Workspace overview",
+    "overviewHint": "Open, in progress, backlog and unassigned counts, throughput, a breakdown by state, pulse and recent activity.",
+    "simple": "Simple Dashboard",
+    "simpleHint": "Every project across Agency and Technologies as editable cards with assigners, working members, dates and progress.",
+    "blank": "Blank",
+    "blankHint": "An empty dashboard to add widgets to.",
+    "copyHint": "The same widgets as this dashboard, {count, plural, one {# widget} other {# widgets}}.",
+    "new": "New",
+    "name": "Dashboard name",
+    "makeHome": "Use as my home dashboard",
+    "makeHomeHint": "Opens first when you click Dashboards. Only for you.",
+    "create": "Create dashboard"
+  },
+  "tabMenu": {
+    "home": "Use as my home dashboard",
+    "showAsTab": "Show as a dashboard tab",
+    "hiddenTabs": "Hidden tabs",
+    "showTab": "Show “{name}” again",
+    "homeBadge": "Home"
+  },
+  "simple": {
+    "newProject": "New project",
+    "newProjectIn": "New project in {workspace}",
+    "board": "Board",
+    "table": "Table",
+    "allWorkspaces": "All",
+    "search": "Search projects",
+    "empty": "No projects yet. Create a work item of the Project type to see it here.",
+    "noProjectType": "None of your workspaces has a Project work item type yet.",
+    "noMatches": "No project matches.",
+    "loadFailed": "The projects could not be loaded.",
+    "column": {
+      "pitch": "Pitch",
+      "todo": "To-Do",
+      "progress": "In progress",
+      "done": "Done"
+    },
+    "priority": {
+      "none": "No priority",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "fields": {
+      "name": "Project name",
+      "key": "Key",
+      "workspace": "Workspace",
+      "state": "State",
+      "priority": "Priority",
+      "startDate": "Start date",
+      "dueDate": "Due date",
+      "progress": "Progress",
+      "assignedBy": "Assigned by",
+      "working": "Working members",
+      "payment": "Payment"
+    },
+    "noDate": "Not set",
+    "overdue": "Overdue",
+    "noAssigners": "No assigner",
+    "noWorkers": "No one working",
+    "peopleCount": "{count} people",
+    "searchPeople": "Search people",
+    "noPeople": "No members in this workspace.",
+    "firstIsAssignee": "The first working member is the assignee.",
+    "readOnly": "You can see this project but not edit it in this workspace.",
+    "readOnlyOtherTeam": "Read-only: you see {name} through the All teams view, not as a member.",
+    "notMember": "You are not a member of {name}",
+    "scope": {
+      "label": "Which teams to show",
+      "team": "{team}",
+      "all": "All teams"
+    },
+    "openItem": "Open project",
+    "openWorkspace": "Open {name}",
+    "cardActions": "Project actions",
+    "details": "Details",
+    "moveTo": "Move to",
+    "subtasks": "Subtasks",
+    "subtasksDone": "{done} of {total} done",
+    "noSubtasks": "No subtasks yet.",
+    "addSubtask": "Add a subtask and press Enter",
+    "markDone": "Mark as done",
+    "markOpen": "Mark as not done",
+    "openSubtask": "Open subtask",
+    "deleteSubtask": "Delete subtask",
+    "deleteSubtaskTitle": "Delete “{title}”?",
+    "deleteSubtaskBody": "The subtask and its activity are removed for everyone. This cannot be undone.",
+    "openIn": "Open in {name}",
+    "links": {
+      "workItem": "This project",
+      "workItems": "Work items",
+      "dashboards": "Dashboards",
+      "docs": "Docs",
+      "members": "Members"
+    },
+    "saveFailed": "The change could not be saved."
+  },
+  "pricing": {
+    "button": "Pricing engine",
+    "title": "Pricing engine",
+    "titleCard": "Pricing engine · {identifier} {title}",
+    "titleDraft": "Pricing engine · new quote ({workspace})",
+    "loadFailed": "The Pricing engine could not be opened.",
+    "autosave": "Changes save automatically for everyone with access.",
+    "saving": "Saving…",
+    "saved": "All changes saved",
+    "saveFailed": "The change could not be saved.",
+    "notSaved": "Not saved: {message}",
+    "retry": "Retry",
+    "createFailed": "The project could not be created.",
+    "pitched": "{identifier} added to Pitch with {count, plural, one {# subtask} other {# subtasks}}",
+    "noTarget": "You can’t create projects in this team’s workspaces, so the proposal wasn’t added to Pitch.",
+    "added": "{count, plural, =0 {No new subtasks} one {# subtask added} other {# subtasks added}}{skipped, plural, =0 {} other { (# already there)}}",
+    "failed": "{count, plural, one {# subtask} other {# subtasks}} could not be created: {list}",
+    "open": "Open"
+  },
+  "export": {
+    "button": "Export projects",
+    "exporting": "Exporting\u2026",
+    "title": "Download an Excel file of",
+    "running": {
+      "label": "Running projects",
+      "hint": "In progress only"
+    },
+    "open": {
+      "label": "All open projects",
+      "hint": "Pitch, To-Do and In progress"
+    },
+    "all": {
+      "label": "Every project",
+      "hint": "Open projects plus Done"
+    },
+    "done": "Projects exported",
+    "failed": "The projects could not be exported."
+  }
+}

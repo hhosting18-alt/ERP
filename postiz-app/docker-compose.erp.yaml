@@ -1,0 +1,93 @@
+# Zescorp ERP deployment of Postiz, served at <ERP web>/social-media. Layered on the
+# docker-compose.yaml this install already runs with; its JWT_SECRET, DATABASE_URL
+# and storage stay as they are (Postiz encrypts stored keys with JWT_SECRET):
+#   docker compose -f docker-compose.yaml -f docker-compose.erp.yaml up -d --build
+# It builds the pinned checkout with the ERP changes (base path + erp-bridge) instead
+# of pulling the moving :latest image. Values come from .env next to this file; see
+# docs/integrations/postiz.md in the ERP repository.
+services:
+  postiz:
+    image: zescorp/postiz:${POSTIZ_ERP_IMAGE_TAG:?set POSTIZ_ERP_IMAGE_TAG, e.g. v1.47.0-erp2}
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        # Must match the path the ERP forwards and var/docker/nginx.conf.
+        NEXT_PUBLIC_BASE_PATH: /social-media
+    environment:
+      MAIN_URL: ${ERP_APP_URL:?set ERP_APP_URL, the ERP web origin}
+      FRONTEND_URL: ${ERP_APP_URL}/social-media
+      NEXT_PUBLIC_BACKEND_URL: ${ERP_APP_URL}/social-media/api
+      DISABLE_REGISTRATION: 'true'
+      POSTIZ_GENERIC_OAUTH: 'true'
+      POSTIZ_ERP_SSO_AUTO: 'true'
+      NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME: 'Zescorp ERP'
+      POSTIZ_OAUTH_URL: ${ERP_API_URL:?set ERP_API_URL}
+      # Opened by the browser: the public ERP api origin.
+      POSTIZ_OAUTH_AUTH_URL: ${ERP_API_URL}/social-media/oauth/authorize
+      # Called by the Postiz backend: the ERP api through the Docker host.
+      POSTIZ_OAUTH_TOKEN_URL: ${ERP_INTERNAL_API_URL:-${ERP_API_URL}}/social-media/oauth/token
+      POSTIZ_OAUTH_USERINFO_URL: ${ERP_INTERNAL_API_URL:-${ERP_API_URL}}/social-media/oauth/userinfo
+      POSTIZ_OAUTH_CLIENT_ID: ${SOCIAL_MEDIA_OAUTH_CLIENT_ID:?set SOCIAL_MEDIA_OAUTH_CLIENT_ID}
+      POSTIZ_OAUTH_CLIENT_SECRET: ${SOCIAL_MEDIA_OAUTH_CLIENT_SECRET:?set SOCIAL_MEDIA_OAUTH_CLIENT_SECRET}
+      POSTIZ_ERP_BRIDGE_TOKEN: ${POSTIZ_ERP_BRIDGE_TOKEN:?set POSTIZ_ERP_BRIDGE_TOKEN}
+      # Instagram, "Instagram (Standalone)" in Add Channel (zescorp, instagram-login).
+      # A Meta app with the product "Instagram API with Instagram Login"; the account
+      # must be a professional one (Creator or Business). Register this redirect URL
+      # in the app: <ERP_APP_URL>/social-media/integrations/social/instagram-standalone
+      # Unset, Postiz used to send client_id= (empty) and Instagram showed "page isn't
+      # available"; with provider-credentials the connect is refused instead.
+      INSTAGRAM_APP_ID: ${INSTAGRAM_APP_ID:-}
+      INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
+      # Zescorp (provider-credentials / provider-setup): every network is listed in
+      # Add Channel. Clicking one whose developer-app keys are not set opens a setup
+      # page with instructions and fields for the keys (saved in the postiz-config
+      # volume, /config/provider-credentials.json). 'true' hides such networks
+      # instead; PROVIDER_SETUP_UI=false turns the setup page off.
+      HIDE_UNCONFIGURED_PROVIDERS: ${HIDE_UNCONFIGURED_PROVIDERS:-false}
+      PROVIDER_SETUP_UI: ${PROVIDER_SETUP_UI:-true}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Start-up order (zescorp, postiz-temporal-wait). The backend registers its
+    # Temporal workers at boot; when Temporal is not up yet (always the case right
+    # after a reboot) it never starts listening, and Postiz's nginx answers every
+    # /social-media/api/... call - the ERP sign-in included - with 502 Bad Gateway.
+    # So wait for Temporal's port first (up to 5 minutes), then start as the image
+    # does (its CMD is: nginx && pnpm run pm2).
+    command:
+      - sh
+      - -c
+      - |
+        echo "[zescorp] waiting for Temporal at $${TEMPORAL_ADDRESS:-temporal:7233}"
+        i=0
+        until node -e "const [h,p]=(process.env.TEMPORAL_ADDRESS||'temporal:7233').split(':');const s=require('net').connect(Number(p),h);s.setTimeout(3000);s.on('connect',()=>process.exit(0));s.on('error',()=>process.exit(1));s.on('timeout',()=>process.exit(1))"; do
+          i=$$((i+1))
+          if [ $$i -ge 100 ]; then echo "[zescorp] Temporal still down after 5 minutes, starting anyway"; break; fi
+          sleep 3
+        done
+        sleep 10
+        nginx && pnpm run pm2
+    depends_on:
+      temporal:
+        condition: service_started
+    # Visible in docker ps as healthy / unhealthy: the backend behind nginx answers.
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
+
+  # Temporal and everything it needs come back on their own after a reboot or a
+  # Docker Desktop restart. Before this only temporal had a restart policy, so its
+  # database and search index stayed stopped and Social Media answered 502.
+  temporal:
+    restart: unless-stopped
+  temporal-postgresql:
+    restart: unless-stopped
+  temporal-elasticsearch:
+    restart: unless-stopped
+  temporal-admin-tools:
+    restart: unless-stopped
+  temporal-ui:
+    restart: unless-stopped

@@ -1,0 +1,256 @@
+'use client';
+
+import { useEffect, useState, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
+import { useIssueBySeqQuery } from '@/services/issues.service';
+import { useAccountPreferences } from '@/services/preferences.service';
+import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useOverlays } from '@/hooks/useOverlays';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
+import { useShellProject } from '@/hooks/useShellProject';
+import { useShellRoute } from '@/hooks/useShellRoute';
+import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
+import { projectPath, issuePath } from '@/utils/paths';
+import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
+import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import AppSidebar from '@/components/layout/AppSidebar';
+import AppHeader from '@/components/layout/AppHeader';
+import CommandLayer from '@/components/layout/CommandLayer';
+import ShellBody from '@/components/layout/ShellBody';
+import ShellHeaderTitle from '@/components/layout/ShellHeaderTitle';
+import ShellOverlays from '@/components/layout/ShellOverlays';
+import { ChatPanel } from '@/features/ai-chat/components/panel/ChatPanel';
+import { useChatPanel } from '@/features/ai-chat/hooks/useChatPanel';
+import { useTranslations } from 'next-intl';
+
+// The layout for /project/:projectKey and its children (the work items view and the
+// settings pages). It owns the project data, the view editor and the
+// project-level overlays, renders the sidebar + header chrome, and passes the
+// project state to the active child through React context (see lib/shellContext).
+export default function Shell({
+  children,
+  defaultSidebarOpen = true,
+}: {
+  children: ReactNode;
+  defaultSidebarOpen?: boolean;
+}) {
+  const t = useTranslations('nav');
+  const router = useRouter();
+  const route = useShellRoute();
+  const { projectKey, routeIssueSeq } = route;
+
+  const {
+    projects,
+    projectsLoaded,
+    project,
+    filteredProject,
+    views,
+    editor,
+    customFields,
+    canCreateIssue,
+    errorMsg,
+    forbidden,
+  } = useShellProject(projectKey, route.activeViewId);
+
+  const initiativeOptions = useInitiativeOptionsQuery(projectKey).data ?? [];
+  const { issueOpenMode, showChatByDefault } = useAccountPreferences();
+  const overlays = useOverlays();
+  const chatPanel = useChatPanel(projectKey, showChatByDefault);
+  // The agent a page asked to chat with, held until the panel has opened its tab.
+  const [chatAgentId, setChatAgentId] = useState<number | null>(null);
+  // The Shell renders the context provider, so its own permission check reads the
+  // project it loaded rather than the context.
+  const { can } = usePermissions(project);
+  const chatAvailable = !!projectKey && can('ai_agents', 'read');
+  const canCreateInitiative = !!project?.project.initiativesEnabled && can('initiatives', 'create');
+  const issueQuery = useIssueBySeqQuery(projectKey, routeIssueSeq);
+
+  useProjectRouteSync({ projects, projectsLoaded, projectKey });
+
+  // The settings sections the member may open; the hotkey lands on the first of
+  // them, the same entry the sidebar links to.
+  const { firstHref: firstSettingsHref } = useSettingsNavGroups(projectKey, project);
+
+  // Only the work items routes: a cycle or an initiative board carries its own
+  // filters and merges them itself.
+  const filterDefaults = route.onBoard
+    ? defaultsFromFilters(editor.effectiveFilters, {
+        cycles: project?.plannedCycles ?? [],
+        initiatives: initiativeOptions,
+      })
+    : {};
+  const addIssue = (defaults: NewIssueDefaults) =>
+    overlays.setNewIssueDefaults({ ...filterDefaults, ...defaults });
+
+  const openNewIssue = () => addIssue({});
+
+  // ?new=issue opens the new work item dialog once the project has loaded, with
+  // &type=<id> preselecting its type and &column=<id> its status: the Simple
+  // Dashboard's "New project" lands here in the workspace it was picked for
+  // (Zescorp). Keyed on the query too, because the Shell stays mounted when only
+  // the query of the same project changes.
+  const loadedKey = project?.project.key ?? null;
+  const newParam = useSearchParams().get('new');
+  useEffect(() => {
+    if (!loadedKey || loadedKey !== projectKey || !canCreateIssue) return;
+    if (newParam !== 'issue') return;
+    const url = new URL(window.location.href);
+    const typeId = Number(url.searchParams.get('type'));
+    const columnId = Number(url.searchParams.get('column'));
+    for (const key of ['new', 'type', 'column']) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    const defaults: NewIssueDefaults = {};
+    if (Number.isInteger(typeId) && typeId > 0) defaults.typeId = typeId;
+    if (project?.columns.some((c) => c.id === columnId)) defaults.columnId = columnId;
+    overlays.setNewIssueDefaults(defaults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per request
+  }, [loadedKey, projectKey, canCreateIssue, newParam]);
+
+  // The issue the palette builds its issue commands for: the open detail panel
+  // takes precedence over the issue page behind it.
+  const currentIssueId = overlays.openIssueId ?? issueQuery.data?.id ?? null;
+  // After deleting or archiving from the palette: close the panel, or leave the
+  // issue page it was run from.
+  const onIssueDeleted = () => {
+    if (overlays.openIssueId != null) overlays.setOpenIssueId(null);
+    else if (projectKey && routeIssueSeq != null) router.push(projectPath(projectKey));
+  };
+
+  useKeyboardShortcuts({
+    hasProject: !!project,
+    hasChat: chatAvailable,
+    overlayOpen: overlays.anyOpen,
+    onToggleCommand: () => overlays.setShowCommand((v) => !v),
+    onChangeView: editor.changeView,
+    onNewIssue: () => canCreateIssue && openNewIssue(),
+    onNewInitiative: () => canCreateInitiative && overlays.setShowNewInitiative(true),
+    onNewProject: () => overlays.setShowNewProject(true),
+    onSettings: () => firstSettingsHref && router.push(firstSettingsHref),
+    onToggleChat: chatPanel.toggle,
+  });
+
+  // Every view opens an issue through this one callback, so the user's choice
+  // between the side panel and a full page is applied here rather than at each call
+  // site. `mode` overrides that choice for a call site that means one of them (the
+  // context menu's Preview / Go to issue). The views pass the internal issue id
+  // while the URL addresses an issue by its project-scoped number, so the page route
+  // resolves the number first and falls back to the panel when the issue is not on
+  // the loaded board.
+  const openIssue = (id: number, mode: IssueOpenMode = issueOpenMode) => {
+    if (mode === 'page' && projectKey) {
+      const seq = project?.issues.find((i) => i.id === id)?.sequenceNumber;
+      if (seq != null) {
+        router.push(issuePath(projectKey, seq));
+        return;
+      }
+    }
+    // The issue the panel already shows closes it, so the card that opened the panel
+    // is the one that puts it away.
+    overlays.setOpenIssueId((current) => (current === id ? null : id));
+  };
+
+  const context: ShellContext = {
+    project,
+    filteredProject,
+    views,
+    editor,
+    customFields,
+    onOpenIssue: openIssue,
+    onAddIssue: addIssue,
+    onChatWithAgent: (agentId: number) => {
+      setChatAgentId(agentId);
+      chatPanel.openPanel();
+    },
+  };
+
+  return (
+    <ShellCtx.Provider value={context}>
+      <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
+        <AppSidebar
+          projects={projects}
+          currentProjectKey={projectKey}
+          onSelectProject={(key) => router.push(projectPath(key))}
+          onNewTeam={() => overlays.setShowNewTeam(true)}
+        />
+        <SidebarInset className="min-w-0">
+          <AppHeader
+            title={
+              <ShellHeaderTitle
+                route={route}
+                projectName={project?.project.name ?? t('project')}
+                issueIdentifier={issueQuery.data?.identifier ?? null}
+                issueParent={issueQuery.data?.parent ?? null}
+              />
+            }
+            hasProject={!!project}
+            onOpenCommand={() => overlays.setShowCommand(true)}
+            onNewIssue={openNewIssue}
+            chatActive={chatPanel.open}
+            onToggleChat={chatPanel.toggle}
+          />
+
+          {errorMsg && !forbidden && (
+            <div className="border-b border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              <ShellBody
+                forbidden={forbidden}
+                hasProject={!!project}
+                hasError={!!errorMsg}
+                projectsLoaded={projectsLoaded}
+                projectCount={projects.length}
+              >
+                {children}
+              </ShellBody>
+            </div>
+
+            {chatAvailable && projectKey && (
+              <ChatPanel
+                projectKey={projectKey}
+                open={chatPanel.open}
+                mode={chatPanel.mode}
+                fullscreen={chatPanel.fullscreen}
+                onToggleMode={chatPanel.toggleMode}
+                onToggleFullscreen={chatPanel.toggleFullscreen}
+                onClose={chatPanel.toggle}
+                newChatAgentId={chatAgentId}
+                onNewChatHandled={() => setChatAgentId(null)}
+              />
+            )}
+          </div>
+        </SidebarInset>
+
+        <CommandLayer
+          open={overlays.showCommand}
+          onOpenChange={overlays.setShowCommand}
+          projects={projects}
+          currentProjectKey={projectKey}
+          onBoard={route.onBoard}
+          view={editor.view}
+          currentIssueId={currentIssueId}
+          onViewChange={editor.changeView}
+          onNewIssue={openNewIssue}
+          // Handled by the kanban board's selection provider (mounted only on the
+          // board); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
+          onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
+          onNewInitiative={() => overlays.setShowNewInitiative(true)}
+          onNewProject={() => overlays.setShowNewProject(true)}
+          onSelectProject={(key) => router.push(projectPath(key))}
+          onOpenIssue={(seq) => projectKey && router.push(issuePath(projectKey, seq))}
+          onIssueDeleted={onIssueDeleted}
+          onToggleChat={chatPanel.toggle}
+        />
+
+        <ShellOverlays project={project} projectKey={projectKey} overlays={overlays} />
+      </SidebarProvider>
+    </ShellCtx.Provider>
+  );
+}
